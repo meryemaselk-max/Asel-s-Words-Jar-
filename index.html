@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asel's Word Jar</title>
+  <style>
+    :root {
+      --bg1: #fff1f6;
+      --bg2: #f4efff;
+      --ink: #272136;
+      --muted: #6c6480;
+      --purple: #7c5dfa;
+      --pink: #ff6b9d;
+      --mint: #16a34a;
+      --amber: #f59e0b;
+      --wa: #25d366;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--ink);
+      background: radial-gradient(circle at 15% 10%, var(--bg1), transparent 45%),
+                  radial-gradient(circle at 85% 15%, var(--bg2), #fdfaf7 60%);
+      display: flex;
+      justify-content: center;
+      padding: 14px;
+      overflow-x: hidden;
+    }
+    .wrap { width: 100%; max-width: 820px; display: flex; flex-direction: column; gap: 12px; position: relative; z-index: 2; }
+
+    /* Büyüleyici Başlık */
+    .hero {
+      text-align: center;
+      padding: 14px 18px;
+      border-radius: 24px;
+      background: rgba(255,255,255,.82);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(124,93,250,.18);
+      box-shadow: 0 12px 32px rgba(124,93,250,.12);
+    }
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(1.6rem, 4.5vw, 2.35rem);
+      font-weight: 900;
+      letter-spacing: .4px;
+      background: linear-gradient(90deg, var(--purple), var(--pink), var(--amber), var(--purple));
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shine 5s linear infinite;
+    }
+    @keyframes shine { to { background-position: 220% center; } }
+    .hero p { margin: 4px 0 0; font-size: .9rem; color: var(--muted); font-weight: 600; }
+
+    .card-panel {
+      background: rgba(255,255,255,.92);
+      border: 1px solid rgba(124,93,250,.14);
+      border-radius: 24px;
+      padding: 16px;
+      box-shadow: 0 14px 36px rgba(39,33,54,.07);
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input[type="text"] {
+      flex: 1; min-width: 190px;
+      padding: 11px 14px; border-radius: 14px;
+      border: 1.5px solid #e6dff5; font-size: .95rem; outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--purple); }
+    button {
+      border: 0; border-radius: 14px; padding: 10px 15px;
+      font-weight: 700; font-size: .9rem; cursor: pointer;
+      transition: transform .15s ease, box-shadow .2s ease, filter .2s ease;
+    }
+    button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.03); }
+    button:active:not(:disabled) { transform: scale(.96); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-main { background: linear-gradient(135deg, var(--purple), var(--pink)); color: #fff; box-shadow: 0 6px 18px rgba(124,93,250,.28); }
+    .btn-soft { background: #f2edff; color: var(--ink); }
+    .btn-wa { background: var(--wa); color: #fff; box-shadow: 0 6px 16px rgba(37,211,102,.25); }
+    .btn-ok { background: var(--mint); color: #fff; }
+    .btn-warn { background: #ea580c; color: #fff; }
+    .btn-voice.speaking { animation: pulse .7s ease-in-out infinite alternate; background: #ffe4ef; color: #b91c5c; }
+    @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+    .units-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 9px; margin-top: 12px;
+    }
+    .unit-card {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 11px 12px; border-radius: 16px;
+      border: 1.5px solid #ece6f7; background: #fcfaff; cursor: pointer;
+      transition: border-color .2s, background .2s;
+    }
+    .unit-card.active { border-color: var(--purple); background: #f6f1ff; }
+    .unit-card strong { display: block; font-size: .88rem; }
+    .unit-card span { font-size: .78rem; color: var(--muted); }
+
+    /* Kavanoz + 3D Kart Sahnesi */
+    .stage {
+      display: grid;
+      grid-template-columns: 170px 1fr;
+      gap: 18px;
+      align-items: center;
+      margin-top: 12px;
+    }
+    @media (max-width: 660px) { .stage { grid-template-columns: 1fr; } }
+
+    .jar-area { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .jar {
+      width: 126px; height: 156px; position: relative;
+      border-radius: 22px 22px 34px 34px;
+      border: 3px solid rgba(124,93,250,.45);
+      background: linear-gradient(180deg, rgba(255,255,255,.8), rgba(224,210,255,.45));
+      box-shadow: inset 0 0 24px rgba(255,255,255,.9), 0 12px 24px rgba(124,93,250,.15);
+      overflow: hidden;
+    }
+    .jar-lid {
+      width: 92px; height: 22px; border-radius: 9px;
+      background: linear-gradient(90deg, #ffb3c6, #cdb4db);
+      border: 2px solid rgba(124,93,250,.45);
+      margin-bottom: -6px; z-index: 2;
+    }
+    .slips {
+      position: absolute; inset: auto 8px 8px 8px;
+      height: 78%; display: flex; flex-wrap: wrap; align-content: flex-end; gap: 4px;
+      transition: opacity .3s ease;
+    }
+    .slip {
+      width: 22px; height: 12px; border-radius: 4px;
+      transform: rotate(var(--r, 0deg));
+      background: var(--c, #ffd6e0);
+      box-shadow: 0 1px 2px rgba(0,0,0,.08);
+    }
+    .jar.pop { animation: popSlip .35s ease; }
+    .jar.shake { animation: shakeJar .4s ease; }
+    @keyframes popSlip { 0%,100%{transform:scale(1)} 50%{transform:scale(1.07) translateY(-4px)} }
+    @keyframes shakeJar {
+      0%,100%{transform:translateX(0) rotate(0)}
+      25%{transform:translateX(-7px) rotate(-2deg)}
+      75%{transform:translateX(7px) rotate(2deg)}
+    }
+
+    /* Gerçek 3D Flip Kart */
+    .scene { perspective: 1100px; min-height: 235px; }
+    .flipper {
+      position: relative; width: 100%; min-height: 235px;
+      transform-style: preserve-3d;
+      transition: transform .6s cubic-bezier(.22, .9, .36, 1);
+      cursor: pointer;
+    }
+    .flipper.flipped { transform: rotateY(180deg); }
+    .face {
+      position: inset 0; position: absolute; inset: 0;
+      backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      border-radius: 22px; padding: 20px;
+      border: 1.5px solid #e9e1fa;
+      background: linear-gradient(155deg, #ffffff, #faf6ff);
+      display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: 0 10px 26px rgba(39,33,54,.07);
+    }
+    .face.back {
+      transform: rotateY(180deg);
+      background: linear-gradient(155deg, #fff5f9, #f5f0ff);
+    }
+    .unit-tag { font-size: .78rem; font-weight: 800; color: var(--purple); }
+    .word-en { font-size: clamp(1.5rem, 3.8vw, 2.2rem); font-weight: 900; margin: 8px 0; }
+    .word-tr { font-size: 1.35rem; font-weight: 800; color: #1f1930; }
+    .ex-en { font-size: .95rem; font-weight: 600; margin-top: 8px; }
+    .ex-tr { font-size: .86rem; color: var(--muted); }
+    .tip { font-size: .78rem; color: var(--muted); }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .status { font-size: .84rem; color: var(--muted); min-height: 20px; margin-top: 6px; font-weight: 600; }
+
+    .done-banner {
+      margin-top: 14px; padding: 18px; border-radius: 20px; text-align: center;
+      background: linear-gradient(120deg, #fff0f6, #f0ebff);
+      border: 1.5px dashed var(--purple);
+    }
+    .done-banner h2 { margin: 0 0 8px; font-size: 1.4rem; }
+
+    /* Konfeti */
+    #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+    .piece {
+      position: fixed; top: -12px; width: 10px; height: 14px; border-radius: 3px;
+      animation: fall var(--d, 1.4s) linear forwards;
+    }
+    @keyframes fall {
+      to { transform: translate3d(var(--dx, 0px), 105vh, 0) rotate(680deg); opacity: 0; }
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <canvas id="confetti" class="hidden"></canvas>
+  <div class="wrap">
+    <header class="hero">
+      <h1>Asel's Word Jar</h1>
+      <p id="subTitle">Shall We?! 6 • Kavanozunu Kur & Kelime Çalış</p>
+    </header>
+
+    <section id="setupSec" class="card-panel">
+      <div class="row">
+        <input id="jarNameInput" type="text" placeholder="Kavanoz adı (ör. Sınav Kavanozum)" maxlength="40" />
+        <button id="toggleAllBtn" class="btn-soft" type="button">Temizle</button>
+        <button id="createBtn" class="btn-main" type="button">Kavanoz Oluştur</button>
+      </div>
+      <div id="unitsGrid" class="units-grid"></div>
+    </section>
+
+    <section id="jarSec" class="card-panel hidden">
+      <div class="row" style="justify-content: space-between;">
+        <div class="row">
+          <button id="drawBtn" class="btn-main" type="button">Kelime Çek</button>
+          <button id="voiceBtn" class="btn-soft btn-voice" type="button">Telaffuz Et</button>
+          <button id="waBtn" class="btn-wa" type="button">WhatsApp'ta Paylaş</button>
+        </div>
+        <button id="editBtn" class="btn-soft" type="button">Üniteleri Düzenle</button>
+      </div>
+
+      <div class="stage">
+        <div class="jar-area">
+          <div class="jar-lid"></div>
+          <div id="jarEl" class="jar">
+            <div id="slipsEl" class="slips"></div>
+          </div>
+          <strong id="countLabel">0 kelime</strong>
+        </div>
+
+        <div>
+          <div class="scene">
+            <div id="flipper" class="flipper" role="button" tabindex="0">
+              <div class="face front">
+                <div id="frontUnit" class="unit-tag">Hazır</div>
+                <div id="frontWord" class="word-en">Kelime Çek'e bas</div>
+                <div class="tip">Çektikten sonra kartı çevirmek için dokun.</div>
+              </div>
+              <div class="face back">
+                <div id="backUnit" class="unit-tag"></div>
+                <div>
+                  <div id="backWord" class="word-tr"></div>
+                  <div id="exEn" class="ex-en"></div>
+                  <div id="exTr" class="ex-tr"></div>
+                </div>
+                <div class="tip">Ön yüze dönmek için dokun.</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="actionsBox" class="actions hidden">
+            <button id="knownBtn" class="btn-ok" type="button">Yaptım, kavanozdan çıkart</button>
+            <button id="retryBtn" class="btn-warn" type="button">Yapamadım, kavanoza geri koy</button>
+          </div>
+          <div id="statusMsg" class="status"></div>
+        </div>
+      </div>
+
+      <div id="doneBanner" class="done-banner hidden">
+        <h2>Kavanozun bitti! Tebrikler</h2>
+        <button id="againBtn" class="btn-main hidden" type="button">Bir daha kavanoz istiyorum</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Sadece kelimeler (Social Language Expressions dahil değil)
+    const UNITS = [
+      {
+        id: "t2_routines",
+        title: "Theme 2: Classroom Life — Daily & Study Routines",
+        words: [
+          { en: "brush teeth", tr: "diş fırçalamak", exEn: "I brush my teeth every morning.", exTr: "Her sabah dişlerimi fırçalarım." },
+          { en: "clean the room", tr: "odayı temizlemek", exEn: "She cleans her room on Sundays.", exTr: "Pazar günleri odasını temizler." },
+          { en: "get dressed", tr: "giyinmek", exEn: "We get dressed after breakfast.", exTr: "Kahvaltıdan sonra giyiniriz." },
+          { en: "get up", tr: "kalkmak", exEn: "I get up at seven.", exTr: "Yedide kalkarım." },
+          { en: "go to bed", tr: "yatağa gitmek", exEn: "They go to bed early.", exTr: "Erken yatağa giderler." },
+          { en: "do homework", tr: "ödev yapmak", exEn: "I do my homework after school.", exTr: "Okuldan sonra ödevimi yaparım." },
+          { en: "focus", tr: "odaklanmak", exEn: "Please focus on the task.", exTr: "Lütfen göreve odaklan." },
+          { en: "revise", tr: "tekrar etmek", exEn: "Let's revise before the exam.", exTr: "Sınavdan önce tekrar edelim." }
+        ]
+      },
+      {
+        id: "t2_classroom",
+        title: "Theme 2: Classroom Life — Learning & Teaching",
+        words: [
+          { en: "answer the question", tr: "soruyu cevaplamak", exEn: "Can you answer the question?", exTr: "Soruyu cevaplayabilir misin?" },
+          { en: "ask a question", tr: "soru sormak", exEn: "Ask a question if you need help.", exTr: "Yardıma ihtiyacın varsa soru sor." },
+          { en: "follow the instructions", tr: "yönergeleri takip etmek", exEn: "Follow the instructions carefully.", exTr: "Yönergeleri dikkatle takip et." },
+          { en: "take notes", tr: "not almak", exEn: "I take notes in my notebook.", exTr: "Defterime not alırım." },
+          { en: "work in pairs", tr: "ikili çalışmak", exEn: "We work in pairs today.", exTr: "Bugün ikili çalışıyoruz." },
+          { en: "explain the lesson", tr: "dersi anlatmak", exEn: "The teacher explains the lesson.", exTr: "Öğretmen dersi anlatıyor." }
+        ]
+      },
+      {
+        id: "t3_body_clothes",
+        title: "Theme 3: Personal Life — Body Parts & Clothes",
+        words: [
+          { en: "ankle", tr: "ayak bileği", exEn: "He twisted his ankle.", exTr: "Ayak bileğini burktu." },
+          { en: "knee", tr: "diz", exEn: "Bend your knees gently.", exTr: "Dizlerini hafifçe bük." },
+          { en: "shoulder", tr: "omuz", exEn: "She has a bag on her shoulder.", exTr: "Omzunda bir çantası var." },
+          { en: "stomach", tr: "mide / karın", exEn: "My stomach hurts a little.", exTr: "Karnım biraz ağrıyor." },
+          { en: "coat", tr: "mont", exEn: "Put on your coat.", exTr: "Montunu giy." },
+          { en: "trainers", tr: "spor ayakkabı", exEn: "I wear trainers for sports.", exTr: "Spor için spor ayakkabı giyerim." },
+          { en: "uniform", tr: "okul üniforması", exEn: "Our school uniform is neat.", exTr: "Okul üniformamız düzenli." },
+          { en: "bracelet", tr: "bileklik", exEn: "She wears a pink bracelet.", exTr: "Pembe bir bileklik takıyor." }
+        ]
+      },
+      {
+        id: "t3_appearance",
+        title: "Theme 3: Personal Life — Appearance & Personality",
+        words: [
+          { en: "curly", tr: "kıvırcık", exEn: "She has curly hair.", exTr: "Kıvırcık saçları var." },
+          { en: "appearance", tr: "görünüş", exEn: "Physical appearance changes over time.", exTr: "Fiziksel görünüş zamanla değişir." },
+          { en: "generous", tr: "cömert", exEn: "He is very generous.", exTr: "O çok cömert." },
+          { en: "patient", tr: "sabırlı", exEn: "Be patient with new words.", exTr: "Yeni kelimelere karşı sabırlı ol." },
+          { en: "polite", tr: "kibar", exEn: "Always be polite.", exTr: "Her zaman kibar ol." },
+          { en: "shy", tr: "utangaç", exEn: "She is a bit shy.", exTr: "Biraz utangaç." },
+          { en: "tidy", tr: "düzenli", exEn: "Keep your room tidy.", exTr: "Odanı düzenli tut." }
+        ]
+      }
+    ];
+
+    const $ = id => document.getElementById(id);
+    const state = {
+      jarName: "Asel's Word Jar",
+      selected: UNITS.map(u => u.id),
+      pool: [],
+      current: null,
+      flipped: false,
+      shared: false,
+      audio: null
+    };
+
+    function renderUnits() {
+      const g = $("unitsGrid");
+      g.innerHTML = "";
+      UNITS.forEach(u => {
+        const active = state.selected.includes(u.id);
+        const card = document.createElement("label");
+        card.className = "unit-card" + (active ? " active" : "");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = active;
+        cb.onchange = () => {
+          state.selected = cb.checked
+            ? [...new Set([...state.selected, u.id])]
+            : state.selected.filter(x => x !== u.id);
+          $("toggleAllBtn").textContent = state.selected.length === UNITS.length ? "Temizle" : "Hepsini Seç";
+          renderUnits();
+        };
+        const info = document.createElement("div");
+        info.innerHTML = `<strong>${u.title}</strong><span>${u.words.length} kelime</span>`;
+        card.append(cb, info);
+        g.appendChild(card);
+      });
+    }
+
+    function renderSlips() {
+      const box = $("slipsEl");
+      box.innerHTML = "";
+      const colors = ["#ffd6e0", "#e2d4ff", "#ffe8a3", "#c8f7dc", "#bae6fd"];
+      const count = Math.min(state.pool.length + (state.current ? 1 : 0), 28);
+      for (let i = 0; i < count; i++) {
+        const s = document.createElement("div");
+        s.className = "slip";
+        s.style.setProperty("--c", colors[i % colors.length]);
+        s.style.setProperty("--r", `${((i * 17) % 24) - 12}deg`);
+        box.appendChild(s);
+      }
+    }
+
+    function burstConfetti() {
+      const colors = ["#7c5dfa", "#ff6b9d", "#f59e0b", "#16a34a", "#38bdf8"];
+      for (let i = 0; i < 28; i++) {
+        const p = document.createElement("div");
+        p.className = "piece";
+        p.style.left = `${Math.random() * 100}vw`;
+        p.style.background = colors[i % colors.length];
+        p.style.setProperty("--dx", `${(Math.random() - 0.5) * 220}px`);
+        p.style.setProperty("--d", `${1 + Math.random() * 0.9}s`);
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 2000);
+      }
+    }
+
+    function buildPool() {
+      const list = [];
+      UNITS.filter(u => state.selected.includes(u.id)).forEach(u => {
+        u.words.forEach(w => list.push({ ...w, unit: u.title }));
+      });
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+      state.pool = list;
+      state.current = null;
+      state.flipped = false;
+    }
+
+    function refreshUI() {
+      const rem = state.pool.length;
+      $("countLabel").textContent = `${rem} kelime`;
+      $("subTitle").textContent = `Asel's Word Jar • ${state.jarName} • Kalan: ${rem}`;
+      renderSlips();
+
+      const finished = rem === 0 && !state.current;
+      $("doneBanner").classList.toggle("hidden", !finished);
+      $("againBtn").classList.toggle("hidden", !state.shared);
+      $("editBtn").classList.toggle("hidden", state.shared);
+      $("drawBtn").disabled = rem === 0 || Boolean(state.current);
+    }
+
+    function speak(text) {
+      if (!text) return;
+      const btn = $("voiceBtn");
+      btn.classList.add("speaking");
+      const stopPulse = () => setTimeout(() => btn.classList.remove("speaking"), 650);
+
+      if ("speechSynthesis" in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = "en-GB";
+          u.rate = 0.95;
+          u.onend = stopPulse;
+          u.onerror = () => tryDictAudio(text, stopPulse);
+          window.speechSynthesis.speak(u);
+          return;
+        } catch (_) {}
+      }
+      tryDictAudio(text, stopPulse);
+    }
+
+    async function tryDictAudio(text, done) {
+      const w = text.split(" ")[0].replace(/[^a-zA-Z]/g, "").toLowerCase();
+      try {
+        const r = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${w}`);
+        const d = await r.json();
+        const url = (d[0]?.phonetics || []).find(p => p.audio)?.audio;
+        if (url) {
+          if (state.audio) state.audio.pause();
+          state.audio = new Audio(url);
+          state.audio.onended = done;
+          await state.audio.play();
+          return;
+        }
+      } catch (_) {}
+      done();
+      $("statusMsg").textContent = "Bu tarayıcıda ses izni kapalı olabilir; başka tarayıcıda dene.";
+    }
+
+    function drawWord() {
+      if (!state.pool.length || state.current) return;
+      state.current = state.pool.shift();
+      state.flipped = false;
+      $("flipper").classList.remove("flipped");
+      $("actionsBox").classList.add("hidden");
+      $("frontUnit").textContent = state.current.unit;
+      $("frontWord").textContent = state.current.en;
+      $("backUnit").textContent = state.current.unit;
+      $("backWord").textContent = state.current.tr;
+      $("exEn").textContent = state.current.exEn;
+      $("exTr").textContent = state.current.exTr;
+      $("statusMsg").textContent = "";
+      $("jarEl").classList.remove("pop");
+      void $("jarEl").offsetWidth;
+      $("jarEl").classList.add("pop");
+      refreshUI();
+      speak(state.current.en);
+    }
+
+    function flipCard() {
+      if (!state.current) return;
+      state.flipped = !state.flipped;
+      $("flipper").classList.toggle("flipped", state.flipped);
+      if (state.flipped) $("actionsBox").classList.remove("hidden");
+    }
+
+    function showJar() {
+      $("setupSec").classList.add("hidden");
+      $("jarSec").classList.remove("hidden");
+      refreshUI();
+    }
+
+    $("toggleAllBtn").onclick = () => {
+      state.selected = state.selected.length === UNITS.length ? [] : UNITS.map(u => u.id);
+      $("toggleAllBtn").textContent = state.selected.length === UNITS.length ? "Temizle" : "Hepsini Seç";
+      renderUnits();
+    };
+
+    $("createBtn").onclick = () => {
+      if (!state.selected.length) {
+        alert("En az 1 ünite seçmelisin.");
+        return;
+      }
+      state.jarName = ($("jarNameInput").value || "").trim() || "Kavanozum";
+      buildPool();
+      showJar();
+      drawWord();
+    };
+
+    $("drawBtn").onclick = drawWord;
+    $("flipper").onclick = flipCard;
+    $("voiceBtn").onclick = () => state.current && speak(state.current.en);
+
+    $("knownBtn").onclick = () => {
+      if (!state.current) return;
+      state.current = null;
+      state.flipped = false;
+      $("flipper").classList.remove("flipped");
+      $("actionsBox").classList.add("hidden");
+      $("frontUnit").textContent = "Harika!";
+      $("frontWord").textContent = "Yeni kelime çek";
+      $("statusMsg").textContent = "Kelime kavanozdan çıkarıldı.";
+      burstConfetti();
+      refreshUI();
+    };
+
+    $("retryBtn").onclick = () => {
+      if (!state.current) return;
+      state.pool.push(state.current);
+      state.current = null;
+      state.flipped = false;
+      $("flipper").classList.remove("flipped");
+      $("actionsBox").classList.add("hidden");
+      $("frontUnit").textContent = "Tekrar denenecek";
+      $("frontWord").textContent = "Kavanoza geri konuldu";
+      $("statusMsg").textContent = "Kelime kavanoza geri eklendi.";
+      $("jarEl").classList.remove("shake");
+      void $("jarEl").offsetWidth;
+      $("jarEl").classList.add("shake");
+      refreshUI();
+    };
+
+    $("editBtn").onclick = () => {
+      $("jarSec").classList.add("hidden");
+      $("setupSec").classList.remove("hidden");
+    };
+
+    $("waBtn").onclick = () => {
+      const data = btoa(unescape(encodeURIComponent(JSON.stringify({ name: state.jarName, u: state.selected }))));
+      const base = location.protocol === "file:" ? "https://example.com/index.html" : `${location.origin}${location.pathname}`;
+      const link = `${base}#jar=${data}`;
+      const msg = encodeURIComponent(`Asel's Word Jar — "${state.jarName}" kavanozunu aç: ${link}`);
+      window.open(`https://wa.me/?text=${msg}`, "_blank", "noopener");
+    };
+
+    $("againBtn").onclick = () => {
+      buildPool();
+      refreshUI();
+      drawWord();
+    };
+
+    function boot() {
+      const h = location.hash || "";
+      if (h.startsWith("#jar=")) {
+        try {
+          const parsed = JSON.parse(decodeURIComponent(escape(atob(h.slice(5)))));
+          state.shared = true;
+          state.jarName = parsed.name || "Paylaşılan Kavanoz";
+          state.selected = Array.isArray(parsed.u) && parsed.u.length ? parsed.u : UNITS.map(u => u.id);
+          buildPool();
+          showJar();
+          drawWord();
+          return;
+        } catch (_) {}
+      }
+      renderUnits();
+    }
+
+    boot();
+  </script>
+</body>
+</html>
